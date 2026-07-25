@@ -107,6 +107,14 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-clojure-
 
+      - name: build jar
+        # Each job gets its own fresh checkout -- unlike CircleCI's
+        # persist_to_workspace/attach_workspace, nothing from
+        # test-and-build's `target/` carries over, so `deploy` (which
+        # just reads target/classes/.../pom.xml) has nothing to deploy
+        # unless the jar is built again here first.
+        run: clojure -T:build jar
+
       - name: deploy to clojars
         run: clojure -T:build deploy
         env:
