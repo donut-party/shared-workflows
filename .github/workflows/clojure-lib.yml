@@ -1,0 +1,114 @@
+name: Clojure library CI
+
+# Reusable workflow for donut-party Clojure libraries. Mirrors the CircleCI
+# job/workflow pair these repos are migrating away from:
+#   test-and-build: clj tests, cljs tests, `clojure -T:build jar`, on every push
+#   deploy:         `clojure -T:build deploy`, only on push to the release branch
+#
+# Call it from a repo's own .github/workflows/ci.yml:
+#
+#   on: [push]
+#   jobs:
+#     ci:
+#       uses: donut-party/shared-workflows/.github/workflows/clojure-lib.yml@main
+#       secrets: inherit
+#
+# `secrets: inherit` covers CLOJARS_USERNAME/CLOJARS_PASSWORD if they're
+# configured as (org or repo) Actions secrets. If they're configured as
+# Actions *variables* instead, no passthrough is needed -- `vars` resolves
+# against the calling repo automatically. The deploy step below checks both.
+
+on:
+  workflow_call:
+    inputs:
+      clojure-version:
+        description: Clojure CLI version to install (DeLaGuardo/setup-clojure `cli` input)
+        type: string
+        default: '1.12.0.1495'
+      jdk-version:
+        description: JDK version to install (temurin distribution)
+        type: string
+        default: '21'
+      test-cljs:
+        description: Whether to also run `clojure -X:test-cljs`
+        type: boolean
+        default: true
+      release-branch:
+        description: Branch that triggers a deploy to Clojars
+        type: string
+        default: release
+    secrets:
+      CLOJARS_USERNAME:
+        required: false
+      CLOJARS_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Test and build jar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.jdk-version }}
+
+      - uses: DeLaGuardo/setup-clojure@13
+        with:
+          cli: ${{ inputs.clojure-version }}
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+          key: ${{ runner.os }}-clojure-${{ hashFiles('deps.edn') }}
+          restore-keys: |
+            ${{ runner.os }}-clojure-
+
+      - name: test clj
+        run: clojure -X:test
+
+      - name: test cljs
+        if: ${{ inputs.test-cljs }}
+        run: clojure -X:test-cljs
+
+      - name: build jar
+        run: clojure -T:build jar
+
+  deploy:
+    name: Deploy to Clojars
+    needs: test-and-build
+    if: github.ref == format('refs/heads/{0}', inputs.release-branch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ inputs.jdk-version }}
+
+      - uses: DeLaGuardo/setup-clojure@13
+        with:
+          cli: ${{ inputs.clojure-version }}
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+          key: ${{ runner.os }}-clojure-${{ hashFiles('deps.edn') }}
+          restore-keys: |
+            ${{ runner.os }}-clojure-
+
+      - name: deploy to clojars
+        run: clojure -T:build deploy
+        env:
+          CLOJARS_USERNAME: ${{ secrets.CLOJARS_USERNAME || vars.CLOJARS_USERNAME }}
+          CLOJARS_PASSWORD: ${{ secrets.CLOJARS_PASSWORD || vars.CLOJARS_PASSWORD }}
