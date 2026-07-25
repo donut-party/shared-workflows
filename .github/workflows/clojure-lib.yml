@@ -50,6 +50,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # build.clj versions jars by counting git revs; the default
+          # shallow clone only has the tip commit, so every build would
+          # otherwise compute the same version no matter how many commits
+          # have actually happened.
+          fetch-depth: 0
 
       - uses: actions/setup-java@v5
         with:
@@ -79,6 +85,16 @@ jobs:
       - name: build jar
         run: clojure -T:build jar
 
+      - name: upload jar artifact
+        # Only the release branch's build gets deployed, so only it needs
+        # to be handed off to the deploy job.
+        if: github.ref == format('refs/heads/{0}', inputs.release-branch)
+        uses: actions/upload-artifact@v7
+        with:
+          name: jar
+          path: target
+          retention-days: 1
+
   deploy:
     name: Deploy to Clojars
     needs: test-and-build
@@ -86,6 +102,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # build.clj versions jars by counting git revs; the default
+          # shallow clone only has the tip commit, so every build would
+          # otherwise compute the same version no matter how many commits
+          # have actually happened.
+          fetch-depth: 0
 
       - uses: actions/setup-java@v5
         with:
@@ -105,13 +127,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-clojure-
 
-      - name: build jar
+      - name: download jar artifact
         # Each job gets its own fresh checkout -- unlike CircleCI's
         # persist_to_workspace/attach_workspace, nothing from
-        # test-and-build's `target/` carries over, so `deploy` (which
-        # just reads target/classes/.../pom.xml) has nothing to deploy
-        # unless the jar is built again here first.
-        run: clojure -T:build jar
+        # test-and-build's `target/` carries over on its own. Pulling
+        # down the exact jar/pom test-and-build already built and tested
+        # also means deploy never risks building something slightly
+        # different from what was verified.
+        uses: actions/download-artifact@v8
+        with:
+          name: jar
+          path: target
 
       - name: deploy to clojars
         run: clojure -T:build deploy
