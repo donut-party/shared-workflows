@@ -13,10 +13,10 @@ name: Clojure library CI
 #       uses: donut-party/shared-workflows/.github/workflows/clojure-lib.yml@main
 #       secrets: inherit
 #
-# `secrets: inherit` covers CLOJARS_USERNAME/CLOJARS_PASSWORD if they're
-# configured as (org or repo) Actions secrets. If they're configured as
-# Actions *variables* instead, no passthrough is needed -- `vars` resolves
-# against the calling repo automatically. The deploy step below checks both.
+# Deploy credentials: CLOJARS_USERNAME is an org-wide Actions *variable*,
+# CLOJARS_PASSWORD is an org-wide Actions *secret*. `secrets: inherit` on
+# the caller covers the latter; `vars` needs no passthrough at all -- it
+# resolves against the calling repo automatically.
 
 on:
   workflow_call:
@@ -38,8 +38,6 @@ on:
         type: string
         default: release
     secrets:
-      CLOJARS_USERNAME:
-        required: false
       CLOJARS_PASSWORD:
         required: false
 
@@ -118,5 +116,5 @@ jobs:
       - name: deploy to clojars
         run: clojure -T:build deploy
         env:
-          CLOJARS_USERNAME: ${{ secrets.CLOJARS_USERNAME || vars.CLOJARS_USERNAME }}
-          CLOJARS_PASSWORD: ${{ secrets.CLOJARS_PASSWORD || vars.CLOJARS_PASSWORD }}
+          CLOJARS_USERNAME: ${{ vars.CLOJARS_USERNAME }}
+          CLOJARS_PASSWORD: ${{ secrets.CLOJARS_PASSWORD }}

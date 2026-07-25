@@ -29,10 +29,10 @@ jobs:
 All inputs are optional -- see the workflow file for the full list
 (`clojure-version`, `jdk-version`, `test-cljs`, `release-branch`).
 
-`secrets: inherit` covers `CLOJARS_USERNAME`/`CLOJARS_PASSWORD` if they're
-configured as Actions secrets; if they're Actions *variables* instead, no
-passthrough is needed since `vars` already resolves against the calling repo.
-The deploy job checks both.
+Deploy credentials: `CLOJARS_USERNAME` is an org-wide Actions *variable*
+(no passthrough needed, `vars` resolves against the calling repo
+automatically), `CLOJARS_PASSWORD` is an org-wide Actions *secret* (covered
+by the caller's `secrets: inherit`).
 
 ## Migration status
 
