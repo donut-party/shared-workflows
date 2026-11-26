@@ -18,16 +18,29 @@ Usage, in the calling repo's `.github/workflows/ci.yml`:
 ```yaml
 name: CI
 
-on: [push]
+on:
+  push:
+    branches: [main, release]
+  pull_request:
+  workflow_dispatch:
 
 jobs:
   ci:
-    uses: donut-party/shared-workflows/.github/workflows/clojure-lib.yml@main
+    uses: donut-party/shared-workflows/.github/workflows/clojure-lib.yml@v1
     secrets: inherit
+    with:
+      test-cljs: false
 ```
 
+Pin callers to the `v1` tag.
+Private repos should trigger on `push: branches: [release]` instead of
+`[main, release]` so routine pushes to main don't spend private-repo Actions
+minutes.
+
 All inputs are optional -- see the workflow file for the full list
-(`clojure-version`, `jdk-version`, `test-cljs`, `release-branch`).
+(`clojure-version`, `jdk-version`, `test-clj`, `test-cljs`,
+`working-directory`, `release-branch`). Monorepos call the workflow once per
+module with `working-directory` set to the module's subdirectory.
 
 Deploy credentials: `CLOJARS_USERNAME` is an org-wide Actions *variable*
 (no passthrough needed, `vars` resolves against the calling repo
