@@ -39,8 +39,10 @@ minutes.
 
 All inputs are optional -- see the workflow file for the full list
 (`clojure-version`, `jdk-version`, `test-clj`, `test-cljs`,
-`working-directory`, `release-branch`). Monorepos call the workflow once per
-module with `working-directory` set to the module's subdirectory.
+`working-directory`, `setup-command`, `release-branch`). Monorepos call the
+workflow once per module with `working-directory` set to the module's
+subdirectory. `setup-command` runs before the clj tests, e.g. to start a
+database the tests connect to.
 
 Deploy credentials: `CLOJARS_USERNAME` is an org-wide Actions *variable*
 (no passthrough needed, `vars` resolves against the calling repo

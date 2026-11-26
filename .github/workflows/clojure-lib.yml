@@ -22,6 +22,10 @@ name: Clojure library CI
 # Monorepos with several libraries (e.g. datapotato) call it once per module,
 # setting `working-directory` to the module's subdirectory. `test-clj: false`
 # skips `clojure -X:test` for modules whose tests can't run in CI.
+# `setup-command` is a shell script that runs before the clj tests, in the
+# working directory, for test prerequisites such as starting a database the
+# tests connect to; append `NAME=value` lines to "$GITHUB_ENV" to give the
+# test steps environment variables.
 #
 # Deploy credentials: CLOJARS_USERNAME is an org-wide Actions *variable*,
 # CLOJARS_PASSWORD is an org-wide Actions *secret*. `secrets: inherit` on
@@ -51,6 +55,10 @@ on:
         description: Directory (relative to the repo root) holding the library's deps.edn
         type: string
         default: '.'
+      setup-command:
+        description: Shell script run before the clj tests (e.g. to start a database the tests need); skipped when empty
+        type: string
+        default: ''
       release-branch:
         description: Branch that triggers a deploy to Clojars
         type: string
@@ -95,6 +103,10 @@ jobs:
           key: ${{ runner.os }}-clojure-${{ hashFiles(format('{0}/deps.edn', inputs.working-directory)) }}
           restore-keys: |
             ${{ runner.os }}-clojure-
+
+      - name: setup
+        if: ${{ inputs.setup-command != '' }}
+        run: ${{ inputs.setup-command }}
 
       - name: test clj
         if: ${{ inputs.test-clj }}
