@@ -49,9 +49,10 @@ Deploy credentials: `CLOJARS_USERNAME` is an org-wide Actions *variable*
 automatically), `CLOJARS_PASSWORD` is an org-wide Actions *secret* (covered
 by the caller's `secrets: inherit`).
 
-## Migration status
+## Callers
 
-`canary` (a minimal hello-world lib) is the first repo wired up to this
-workflow, to prove out the test/build/deploy pipeline end to end before any
-other donut-party library gets touched. See project-management's
-`plans/gh-based/` for the migration plan.
+Every donut-party library built with `framework-build` calls this workflow
+from its own `.github/workflows/ci.yml`. Public repos run it on pushes to
+`main` and `release`; private repos run it only on pushes to `release`, pull
+requests, and manual dispatch, so routine pushes don't spend the org's
+private-repo Actions minutes.
